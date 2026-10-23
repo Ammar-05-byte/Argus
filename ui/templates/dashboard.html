@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Argus: Real-Time Passive ARP Spoofing and MITM Anomaly Detector">
+    <title>Argus // Passive ARP Spoofing & MITM Detector</title>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body class="dark-theme">
+    <div class="app-layout">
+        <!-- Top Navigation Bar -->
+        <header class="app-header" id="main-header">
+            <div class="header-left">
+                <div class="brand-container">
+                    <div class="radar-pulse"></div>
+                    <div class="brand-text">
+                        <h1 class="brand-title">ARGUS</h1>
+                        <span class="brand-subtitle">PASSIVE ARP & MITM DETECTOR</span>
+                    </div>
+                </div>
+                <div class="badge badge-passive" id="passive-badge" title="No packets are transmitted or injected">
+                    <span class="dot dot-green"></span> PASSIVE ONLY
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="status-pill" id="monitor-status-pill">
+                    <span class="pulse-indicator" id="status-dot"></span>
+                    <span id="monitor-status-text">INITIALIZING</span>
+                </div>
+                <div class="metric-pill" id="iface-pill" title="Monitored Network Interface">
+                    <span class="pill-label">IFACE:</span>
+                    <span class="pill-value" id="hdr-iface">{{ config.interface or 'auto' }}</span>
+                </div>
+                <div class="metric-pill" id="uptime-pill" title="Daemon Uptime">
+                    <span class="pill-label">UPTIME:</span>
+                    <span class="pill-value" id="hdr-uptime">0s</span>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <button class="btn btn-secondary" id="btn-refresh" title="Manually refresh telemetry">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.3"/></svg>
+                    <span>Sync</span>
+                </button>
+                <div class="live-clock" id="live-clock">--:--:-- UTC</div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Content -->
+        <main class="dashboard-main" id="dashboard-content">
+            <!-- System Notice Banner (if capture error or info) -->
+            <div class="system-alert-banner hidden" id="system-banner">
+                <div class="banner-icon">⚠️</div>
+                <div class="banner-text" id="banner-message">Warning message</div>
+            </div>
+
+            <!-- KPI Metric Cards Grid -->
+            <section class="kpi-grid" aria-label="Operational Metrics">
+                <div class="kpi-card" id="card-bindings">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Observed Bindings</span>
+                        <div class="kpi-icon icon-nodes"></div>
+                    </div>
+                    <div class="kpi-body">
+                        <span class="kpi-value" id="kpi-bindings-count">0</span>
+                        <span class="kpi-subtext">Active IPv4-to-MAC pairs</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card" id="card-alerts">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Security Alerts</span>
+                        <div class="kpi-icon icon-shield-alert"></div>
+                    </div>
+                    <div class="kpi-body">
+                        <span class="kpi-value" id="kpi-alerts-total">0</span>
+                        <span class="kpi-subtext">
+                            <span class="badge-tag tag-critical" id="kpi-alerts-critical">0 CRIT</span>
+                            <span class="badge-tag tag-high" id="kpi-alerts-high">0 HIGH</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="kpi-card" id="card-packets">
+                    <div class="kpi-header">
+                        <span class="kpi-title">ARP Telemetry</span>
+                        <div class="kpi-icon icon-activity"></div>
+                    </div>
+                    <div class="kpi-body">
+                        <span class="kpi-value" id="kpi-packets-parsed">0</span>
+                        <span class="kpi-subtext">
+                            <span id="kpi-packets-captured">0</span> captured | 
+                            <span id="kpi-malformed-count">0</span> malformed
+                        </span>
+                    </div>
+                </div>
+
+                <div class="kpi-card" id="card-queue">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Pipeline Health</span>
+                        <div class="kpi-icon icon-cpu"></div>
+                    </div>
+                    <div class="kpi-body">
+                        <span class="kpi-value" id="kpi-queue-depth">0</span>
+                        <span class="kpi-subtext">
+                            Queue drop count: <strong id="kpi-queue-drops">0</strong>
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Navigation Tabs -->
+            <nav class="nav-tabs" aria-label="Dashboard Navigation Tabs">
+                <button class="tab-button active" id="tab-btn-alerts" onclick="switchTab('alerts')">
+                    🚨 Security Alerts <span class="tab-badge" id="tab-count-alerts">0</span>
+                </button>
+                <button class="tab-button" id="tab-btn-bindings" onclick="switchTab('bindings')">
+                    🌐 Live Bindings <span class="tab-badge" id="tab-count-bindings">0</span>
+                </button>
+                <button class="tab-button" id="tab-btn-history" onclick="switchTab('history')">
+                    📜 Change History
+                </button>
+                <button class="tab-button" id="tab-btn-rules" onclick="switchTab('rules')">
+                    ⚙️ Detection Rules & Health
+                </button>
+            </nav>
+
+            <!-- TAB 1: Alerts View -->
+            <section class="tab-content active" id="tab-alerts" aria-labelledby="tab-btn-alerts">
+                <div class="panel-header">
+                    <div class="panel-title-group">
+                        <h2 class="panel-title">Real-Time Security Alerts Feed</h2>
+                        <span class="panel-desc">Anomalies detected across IP conflicts, gratuitous floods, and gateway claims.</span>
+                    </div>
+                    <div class="panel-controls">
+                        <select id="filter-alert-type" class="form-select" onchange="loadAlerts()">
+                            <option value="">All Alert Types</option>
+                            <option value="CONFLICT">Binding Conflicts</option>
+                            <option value="FLOOD">Gratuitous Floods</option>
+                            <option value="DUPLICATE_GATEWAY">Duplicate Gateway Claims</option>
+                        </select>
+                        <select id="filter-alert-severity" class="form-select" onchange="loadAlerts()">
+                            <option value="">All Severities</option>
+                            <option value="CRITICAL">Critical</option>
+                            <option value="HIGH">High</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LOW">Low</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table" id="alerts-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp (UTC)</th>
+                                <th>Severity</th>
+                                <th>Rule / Type</th>
+                                <th>Target IP</th>
+                                <th>Claimed MAC</th>
+                                <th>Evidence & Description</th>
+                                <th>Occurrences</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alerts-table-body">
+                            <!-- Injected by JavaScript -->
+                        </tbody>
+                    </table>
+                    <div class="empty-state hidden" id="alerts-empty-state">
+                        <div class="empty-icon">🛡️</div>
+                        <h3>No Anomalies Detected</h3>
+                        <p>Monitoring LAN passively. No ARP binding conflicts or floods detected in the current audit window.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: Live Bindings View -->
+            <section class="tab-content" id="tab-bindings" aria-labelledby="tab-btn-bindings">
+                <div class="panel-header">
+                    <div class="panel-title-group">
+                        <h2 class="panel-title">Observed IPv4-to-MAC Binding State Table</h2>
+                        <span class="panel-desc">All passively observed layer-2 to layer-3 bindings recorded in SQLite.</span>
+                    </div>
+                    <div class="panel-controls">
+                        <input type="text" id="bindings-search-input" class="form-input" placeholder="Search IP or MAC..." onkeyup="handleBindingsSearch(event)">
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table" id="bindings-table">
+                        <thead>
+                            <tr>
+                                <th>IPv4 Address</th>
+                                <th>Observed Hardware MAC</th>
+                                <th>Trust Status</th>
+                                <th>First Seen (UTC)</th>
+                                <th>Last Seen (UTC)</th>
+                                <th>Observations</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bindings-table-body">
+                            <!-- Injected by JavaScript -->
+                        </tbody>
+                    </table>
+                    <div class="empty-state hidden" id="bindings-empty-state">
+                        <div class="empty-icon">📡</div>
+                        <h3>No Bindings Observed Yet</h3>
+                        <p>Listening for ARP broadcast packets on the network interface...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: Change History View -->
+            <section class="tab-content" id="tab-history" aria-labelledby="tab-btn-history">
+                <div class="panel-header">
+                    <div class="panel-title-group">
+                        <h2 class="panel-title">Binding Transition Audit Log</h2>
+                        <span class="panel-desc">Complete immutable record of all new bindings, updates, and conflicts.</span>
+                    </div>
+                    <div class="panel-controls">
+                        <select id="filter-history-type" class="form-select" onchange="loadHistory()">
+                            <option value="">All Change Types</option>
+                            <option value="NEW">NEW</option>
+                            <option value="UPDATE">UPDATE</option>
+                            <option value="CONFLICT">CONFLICT</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table" id="history-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Timestamp (UTC)</th>
+                                <th>Change Type</th>
+                                <th>Target IP</th>
+                                <th>Previous MAC</th>
+                                <th>New Observed MAC</th>
+                                <th>Audit Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <!-- Injected by JavaScript -->
+                        </tbody>
+                    </table>
+                    <div class="empty-state hidden" id="history-empty-state">
+                        <div class="empty-icon">📜</div>
+                        <h3>No Change History Recorded</h3>
+                        <p>Binding state transitions will be permanently recorded here as traffic is observed.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: Rules & System Configuration -->
+            <section class="tab-content" id="tab-rules" aria-labelledby="tab-btn-rules">
+                <div class="rules-grid">
+                    <div class="rule-card">
+                        <div class="rule-header">
+                            <span class="rule-badge">RULE A</span>
+                            <h3>IP-MAC Binding Conflict Detector</h3>
+                        </div>
+                        <p>Flags competing MAC address claims for already mapped IPv4 addresses.</p>
+                        <ul class="rule-details">
+                            <li><strong>Stale Entry TTL:</strong> {{ config.stale_binding_ttl_seconds }} seconds</li>
+                            <li><strong>Flap Window:</strong> {{ config.conflict_window_seconds }} seconds</li>
+                            <li><strong>Gateway Elevation:</strong> Critical severity for Gateway IP</li>
+                        </ul>
+                    </div>
+
+                    <div class="rule-card">
+                        <div class="rule-header">
+                            <span class="rule-badge">RULE B</span>
+                            <h3>Gratuitous ARP Flood Detector</h3>
+                        </div>
+                        <p>Monitors per-source-MAC rate of Gratuitous ARP announcements inside a sliding window.</p>
+                        <ul class="rule-details">
+                            <li><strong>Packet Threshold:</strong> {{ config.flood_threshold }} packets</li>
+                            <li><strong>Sliding Window:</strong> {{ config.flood_window_seconds }} seconds</li>
+                            <li><strong>Deduplication Window:</strong> {{ config.alert_cooldown_seconds }} seconds</li>
+                        </ul>
+                    </div>
+
+                    <div class="rule-card">
+                        <div class="rule-header">
+                            <span class="rule-badge">RULE C</span>
+                            <h3>Duplicate Gateway-IP Claim Detector</h3>
+                        </div>
+                        <p>Verifies that only authorized gateway MACs claim ownership of the primary default gateway IP.</p>
+                        <ul class="rule-details">
+                            <li><strong>Gateway Target IP:</strong> <code id="rules-gw-ip">{{ config.gateway_ip or 'NOT CONFIGURED' }}</code></li>
+                            <li><strong>Authorized Gateway MACs:</strong> <code id="rules-gw-macs">{{ config.gateway_macs|join(', ') if config.gateway_macs else 'None (First MAC learned as baseline)' }}</code></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="disclaimer-panel">
+                    <h4>Operational & Deployment Notice</h4>
+                    <p>
+                        Argus operates strictly as a <strong>passive Layer-2 monitor</strong>. It parses incoming ARP broadcast frames without injecting packets, modifying the host routing table, or blocking remote nodes. In switched enterprise topologies, complete visibility requires deployment on a switch SPAN/mirror port or network TAP.
+                    </p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-left">
+                Argus v1.0.0 &bull; Academic Project &bull; Authors: Rameshwar Ramanan, Mohammad Ammar Abdullah, Siddhesh Srinivasan &bull; Guide: Dr. Aaseegha M D
+            </div>
+            <div class="footer-right">
+                Persistence: SQLite (WAL Mode) &bull; Database: <code>{{ config.db_path }}</code>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Live Telemetry JavaScript -->
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
