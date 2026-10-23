@@ -29,6 +29,8 @@ logging.basicConfig(
     handlers=[logging.StreamHandler(sys.stderr)],
 )
 logger = logging.getLogger("argus")
+# Silence werkzeug HTTP access logging to prevent terminal flooding from dashboard polling
+logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
 
 def parse_arguments() -> argparse.Namespace:

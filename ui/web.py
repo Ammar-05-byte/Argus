@@ -62,6 +62,45 @@ def create_app(engine: ArgusEngine) -> Flask:
             }
         )
 
+    @app.route("/api/v1/telemetry")
+    def api_telemetry():
+        """Unified endpoint combining health, stats, bindings, and alerts for high-speed UI polling."""
+        sniffer_err = engine.sniffer.error_message
+        status = "ERROR" if sniffer_err else ("RUNNING" if engine.is_running else "STOPPED")
+        metrics_dict = engine.metrics.to_dict()
+        db_stats = engine.database.get_stats()
+
+        search = request.args.get("search", "").strip() or None
+        bindings = engine.database.get_bindings(limit=100, offset=0, search=search)
+        alerts = engine.database.get_alerts(limit=50, offset=0)
+
+        return jsonify(
+            {
+                "health": {
+                    "status": status,
+                    "interface": engine.config.interface or "default",
+                    "passive_only": True,
+                    "sniffer_error": sniffer_err,
+                    "uptime_seconds": metrics_dict["uptime_seconds"],
+                    "gateway_configured": bool(engine.config.gateway_ip),
+                    "gateway_ip": engine.config.gateway_ip,
+                    "trusted_gateway_macs": list(engine.config.gateway_macs),
+                },
+                "stats": {
+                    "database": db_stats,
+                    "metrics": metrics_dict,
+                },
+                "bindings": {
+                    "items": [b.to_dict() for b in bindings],
+                    "total": db_stats["total_bindings"],
+                },
+                "alerts": {
+                    "items": [a.to_dict() for a in alerts],
+                    "total": db_stats["total_alerts"],
+                },
+            }
+        )
+
     @app.route("/api/v1/bindings")
     def api_bindings():
         """Get live IPv4-to-MAC observed bindings."""
