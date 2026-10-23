@@ -1,3 +1,4 @@
+
 """Terminal live view for Argus.
 
 Provides clean console output with ANSI color support, startup summary,

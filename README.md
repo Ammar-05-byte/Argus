@@ -14,7 +14,7 @@
 - **Project Name:** Argus (Passive ARP Spoofing & MITM Detector)
 - **Authors:** Rameshwar Ramanan, Mohammad Ammar Abdullah, and Siddhesh Srinivasan
 - **Project Guide:** Dr. Aaseegha M D
-- **Institution:** Amrita Vishwa Vidyapeetham
+- **Institution:** Vellore Institute of Technology, Vellore
 
 ---
 

@@ -78,4 +78,4 @@ Argus introduces an independent, software-only defensive monitor that operates *
   - Mohammad Ammar Abdullah
   - Siddhesh Srinivasan
 - **Project Guide:** Dr. Aaseegha M D
-- **Institution:** Amrita Vishwa Vidyapeetham
+- **Institution:** Vellore Institute of Technology, Vellore
