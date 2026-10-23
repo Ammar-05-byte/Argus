@@ -224,7 +224,7 @@ def main() -> None:
             total_alerts_raised += len(alerts)
 
         stats = db.get_stats()
-        print(f"[✓] Injection complete!")
+        print("[✓] Injection complete!")
         print(f"    - Total Bindings in DB : {stats['total_bindings']}")
         print(f"    - Total History Events : {stats['total_history_events']}")
         print(f"    - Total Alerts in DB   : {stats['total_alerts']}")

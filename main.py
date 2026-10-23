@@ -243,6 +243,48 @@ def main() -> None:
     # Start engine pipeline and sniffer
     engine.start()
 
+    # Start offline simulated background traffic if in offline mode
+    if config.offline_mode:
+        from core.models import ARPEvent
+        from scripts.generate_test_events import create_normal_baseline_events
+
+        def _run_offline_traffic():
+            logger.info("Running in OFFLINE mode: generating initial baseline ARP traffic...")
+            t_curr = time.time()
+            initial_events = create_normal_baseline_events(count=8, start_time=t_curr)
+            for ev in initial_events:
+                if stop_event.is_set():
+                    break
+                engine.feed_event(ev)
+                time.sleep(0.05)
+
+            host_idx = 1
+            while not stop_event.is_set():
+                stop_event.wait(3.0)
+                if stop_event.is_set():
+                    break
+                t_now = time.time()
+                host_ip = f"192.168.1.{20 + (host_idx % 15)}"
+                host_mac = f"00:50:56:c0:00:{((host_idx % 15) + 1):02x}"
+                engine.feed_event(
+                    ARPEvent(
+                        src_ip=host_ip,
+                        src_mac=host_mac,
+                        dst_ip=config.gateway_ip or "192.168.1.1",
+                        dst_mac="00:00:00:00:00:00",
+                        opcode=1,
+                        is_gratuitous=False,
+                        timestamp=t_now,
+                        packet_size=42,
+                    )
+                )
+                host_idx += 1
+
+        sim_thread = threading.Thread(
+            target=_run_offline_traffic, name="ArgusOfflineSimThread", daemon=True
+        )
+        sim_thread.start()
+
     # Main monitoring loop
     try:
         while not stop_event.is_set():
@@ -256,7 +298,9 @@ def main() -> None:
                 server.shutdown()
             except Exception:
                 pass
-        terminal_ui.print_shutdown_summary(engine.sniffer.error_message)
+        terminal_ui.print_shutdown_summary(
+            engine.sniffer.error_message, database=engine.database
+        )
 
 
 if __name__ == "__main__":
