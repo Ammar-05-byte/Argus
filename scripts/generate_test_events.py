@@ -167,6 +167,17 @@ def main() -> None:
         help="Attack or traffic scenario to simulate",
     )
     parser.add_argument(
+        "--db-path",
+        type=str,
+        default="arp_monitor.db",
+        help="SQLite database path to inject events into (default: arp_monitor.db)",
+    )
+    parser.add_argument(
+        "--no-db",
+        action="store_true",
+        help="Do not inject into database (only generate PCAP or preview)",
+    )
+    parser.add_argument(
         "--pcap-out",
         type=str,
         default=None,
@@ -189,6 +200,36 @@ def main() -> None:
 
     if args.pcap_out:
         write_events_to_pcap(events, args.pcap_out)
+
+    if not args.no_db:
+        from core.config import Config
+        from core.database import Database
+        from core.rules import RuleEngine
+
+        config = Config(
+            gateway_ip="192.168.1.1",
+            gateway_macs={"00:11:22:33:44:55"},
+            db_path=args.db_path,
+            flood_threshold=10,
+            flood_window_seconds=10.0,
+            alert_cooldown_seconds=1.0,
+        )
+        db = Database(args.db_path)
+        rule_engine = RuleEngine(database=db, config=config)
+
+        total_alerts_raised = 0
+        print(f"[*] Injecting {len(events)} events into database '{args.db_path}'...")
+        for event in events:
+            alerts = rule_engine.process_event(event)
+            total_alerts_raised += len(alerts)
+
+        stats = db.get_stats()
+        print(f"[✓] Injection complete!")
+        print(f"    - Total Bindings in DB : {stats['total_bindings']}")
+        print(f"    - Total History Events : {stats['total_history_events']}")
+        print(f"    - Total Alerts in DB   : {stats['total_alerts']}")
+        print(f"    - New Alerts Generated : {total_alerts_raised}")
+        print("\n[👉] Check your web dashboard at http://127.0.0.1:5000/ to see the live updates!")
 
 
 if __name__ == "__main__":
