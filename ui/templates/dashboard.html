@@ -229,6 +229,7 @@
                                 <th scope="col">Claimed MAC</th>
                                 <th scope="col">Evidence &amp; Description</th>
                                 <th scope="col" class="text-right">Occurrences</th>
+                                <th scope="col" class="text-center">Action</th>
                             </tr>
                         </thead>
                         <tbody id="alerts-table-body">
@@ -412,7 +413,31 @@
         </footer>
     </div>
 
-    <!-- Live Telemetry JavaScript -->
+    <!-- Slide-Over Drawer for Alert Recommended Actions -->
+    <div id="guidance-drawer-backdrop" class="drawer-backdrop hidden" onclick="closeAlertGuidance()" aria-hidden="true"></div>
+    <aside id="guidance-drawer" class="guidance-drawer hidden" aria-labelledby="drawer-title" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="drawer-header">
+            <div class="drawer-header-left">
+                <div class="drawer-badges">
+                    <span id="drawer-severity-badge" class="sev-badge sev-CRITICAL">CRITICAL</span>
+                    <span id="drawer-type-badge" class="badge-tag tag-critical">CONFLICT</span>
+                </div>
+                <h3 id="drawer-title" class="drawer-title">Recommended Actions &amp; Advisory</h3>
+            </div>
+            <button id="drawer-close-btn" class="drawer-close-btn" onclick="closeAlertGuidance()" aria-label="Close recommendations panel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="drawer-body" id="drawer-content">
+            <!-- Dynamically populated by renderAlertGuidanceDrawer() -->
+        </div>
+    </aside>
+
+    <!-- Client-Side Recommendations & Live Telemetry Scripts -->
+    <script src="/static/js/recommendations.js"></script>
     <script src="/static/js/dashboard.js"></script>
 </body>
 </html>

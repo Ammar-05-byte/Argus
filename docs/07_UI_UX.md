@@ -68,12 +68,31 @@ Four clean, white metric cards with subtle borders (`#E2E8F0`) and light slate b
 4. **Pipeline Health:** Real-time queue buffer depth and drop telemetry.
 
 ### 3.3 Four Interactive Views
-1. **Security Alerts Feed:** Real-time incidents ordered chronologically, with clean severity pills, target IP, claimed MAC, detailed explanation, occurrence counter, and timestamp. Includes severity dropdown filter.
+1. **Security Alerts Feed & Recommended Actions:** Real-time incidents ordered chronologically, with clean severity pills, target IP, claimed MAC, detailed explanation, occurrence counter, timestamp, and dedicated **Guidance** action button.
 2. **Live Bindings Table:** Searchable inventory of active IP-MAC pairs with first/last seen timestamps, vendor prefix resolution, and trusted gateway pills.
 3. **Change History Audit Log:** Full chronological timeline of state transitions (`NEW`, `UPDATE`, `CONFLICT`). Includes state change dropdown filter.
 4. **Detection Rules & Health Panel:** Inspection panel displaying active threshold parameters, gateway configuration, and deployment topology notices.
 
-### 3.4 Empty, Loading, and Error States
+### 3.4 Context-Aware Recommended Actions & Advisory Guidance Drawer
+Every alert in the Security Alerts feed features a dedicated **Guidance** affordance that opens an accessible slide-over advisory drawer (`#guidance-drawer`):
+- **Operational Response Directive:** Severity-colored banner (`CRITICAL` Red, `HIGH` Orange, `MEDIUM` Amber) providing a concise, non-alarmist response directive (e.g., *"Urgent verification and escalation"* vs. *"Verify the binding"*).
+- **Telemetry Comparison Card:** Side-by-side grid juxtaposing Target IP, Claimed MAC, Previous Known / Configured Gateway MAC, Timestamp (UTC), Occurrences, and Detection Rule ID.
+- **Structured Decision-Support Sections:**
+  1. **What This Alert Means:** Clear, plain-English explanation of Layer-2/Layer-3 anomalies.
+  2. **Risk Assessment:** Proportional impact evaluation distinguishing anomalies from confirmed attacks.
+  3. **Recommended Next Steps:** Ordered, practical, non-destructive administrative actions.
+  4. **How to Verify Legitimate Behavior:** Practical checks (DHCP lease history, switch CAM tables, hypervisor vMotion, router failover) to rule out false positives.
+  5. **Actions to Avoid (Safety Warning):** Explicit cautions against premature port shutdowns, blind MAC blocking, or ARP cache flushes that erase forensic evidence.
+  6. **Escalation Criteria:** Clear thresholds for contacting security leads or network operations.
+  7. **Cross-Alert Correlation:** Automatically detects and correlates related incidents in the active dataset sharing the same Target IP, Claimed MAC, or occurring within a 60-second temporal window.
+  8. **Evidence to Preserve:** Forensic records (alert ID, timestamps, switch CAM dumps, DHCP logs).
+  9. **Operational Caveats & Uncertainty:** Explains legitimate causes (e.g. NIC teaming, DHCP churn, VRRP failover).
+  10. **Interactive Session Checklist:** In-browser temporary checkboxes enabling operators to track investigation progress without mutating server state.
+  11. **Safety Reminder:** Explicit warning that Argus is strictly passive and never modifies network state.
+- **Accessibility & Navigation:** Full keyboard navigation (`Escape` closes drawer, focus returns to invoking button), responsive layout on mobile (< 640px), and automatic synchronization with real-time telemetry polling.
+
+### 3.5 Empty, Loading, and Error States
 - If no alerts exist: Clean SVG shield card stating *"No security incidents detected — ARP mapping baseline is normal"*.
 - If no bindings exist: Clean SVG network card indicating active passive listening on the selected network adapter.
 - Search with no results: Helpful filter reset guidance.
+- Filtered-out alert drawer state: Helpful notification if an open alert is filtered out or purged.
