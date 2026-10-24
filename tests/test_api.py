@@ -34,6 +34,7 @@ def test_dashboard_index(app_client):
     assert res.status_code == 200
     assert b"ARGUS" in res.data
     assert b"PASSIVE ONLY" in res.data
+    assert b"light-theme" in res.data
 
 
 def test_api_bindings_empty_and_populated(app_client):

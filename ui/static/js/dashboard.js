@@ -59,6 +59,8 @@ function updateHealthUI(data) {
     const banner = document.getElementById('system-banner');
     const bannerMsg = document.getElementById('banner-message');
 
+    const statusPill = document.getElementById('monitor-status-pill');
+
     if (statusText) statusText.innerText = data.status || 'RUNNING';
     if (ifaceText) ifaceText.innerText = data.interface || 'auto';
 
@@ -67,23 +69,38 @@ function updateHealthUI(data) {
     }
 
     if (data.status === 'RUNNING') {
+        if (statusPill) {
+            statusPill.style.backgroundColor = 'var(--status-green-bg)';
+            statusPill.style.borderColor = 'var(--status-green-border)';
+            statusPill.style.color = 'var(--status-green)';
+        }
         if (statusDot) {
-            statusDot.style.backgroundColor = 'var(--accent-emerald)';
-            statusDot.style.boxShadow = '0 0 8px var(--accent-emerald)';
+            statusDot.style.backgroundColor = 'var(--status-green)';
+            statusDot.style.boxShadow = 'none';
         }
         if (banner) banner.classList.add('hidden');
     } else if (data.status === 'ERROR') {
+        if (statusPill) {
+            statusPill.style.backgroundColor = 'var(--status-red-bg)';
+            statusPill.style.borderColor = 'var(--status-red-border)';
+            statusPill.style.color = 'var(--status-red)';
+        }
         if (statusDot) {
-            statusDot.style.backgroundColor = 'var(--accent-rose)';
-            statusDot.style.boxShadow = '0 0 8px var(--accent-rose)';
+            statusDot.style.backgroundColor = 'var(--status-red)';
+            statusDot.style.boxShadow = 'none';
         }
         if (banner && bannerMsg) {
             bannerMsg.innerText = data.sniffer_error || 'Capture error or permission failure';
             banner.classList.remove('hidden');
         }
     } else {
+        if (statusPill) {
+            statusPill.style.backgroundColor = 'var(--bg-surface-subtle)';
+            statusPill.style.borderColor = 'var(--border-subtle)';
+            statusPill.style.color = 'var(--text-secondary)';
+        }
         if (statusDot) {
-            statusDot.style.backgroundColor = 'var(--text-muted)';
+            statusDot.style.backgroundColor = 'var(--text-disabled)';
             statusDot.style.boxShadow = 'none';
         }
     }
@@ -300,6 +317,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnRefresh = document.getElementById('btn-refresh');
     if (btnRefresh) {
         btnRefresh.addEventListener('click', () => {
+            const icon = btnRefresh.querySelector('.sync-icon');
+            if (icon) {
+                icon.classList.add('rotating');
+                setTimeout(() => icon.classList.remove('rotating'), 800);
+            }
             refreshAll();
         });
     }

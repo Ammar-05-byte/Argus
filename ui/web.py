@@ -25,6 +25,7 @@ def create_app(engine: ArgusEngine) -> Flask:
         static_folder=static_dir,
     )
     app.config["JSON_SORT_KEYS"] = False
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
 
     if engine.config.web_host not in ("127.0.0.1", "localhost", "::1"):
         logger.warning(
